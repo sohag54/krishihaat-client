@@ -17,12 +17,14 @@ import { toast } from "sonner";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
+import { useLanguage } from "@/contexts/language-context";
 import type { BatchDetailResponse } from "@/types/krishihaat";
 
 export default function BatchDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { data: session } = useSession();
+  const { t } = useLanguage();
 
   const [data, setData] = React.useState<BatchDetailResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -74,12 +76,12 @@ export default function BatchDetailsPage() {
     return (
       <PublicShell>
         <div className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-4 py-20 text-center">
-          <h1 className="text-2xl font-bold">Harvest Batch Not Found</h1>
+          <h1 className="text-2xl font-bold">{t.batchDetail.notFoundTitle}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            The requested batch does not exist or could not be loaded.
+            {t.batchDetail.notFoundDesc}
           </p>
           <Link href="/batches" className="mt-6">
-            <Button>Back to Harvest Batches</Button>
+            <Button>{t.batchDetail.backBtn}</Button>
           </Link>
         </div>
       </PublicShell>
@@ -95,11 +97,12 @@ export default function BatchDetailsPage() {
     batch.totalKg > 0 ? Math.min(100, Math.round((soldKg / batch.totalKg) * 100)) : 0;
 
   let disabledReason: string | null = null;
-  if (isSoldOut) disabledReason = "This batch is Sold Out.";
-  else if (isClosed) disabledReason = `Batch is ${batch.status} and no longer accepting orders.`;
-  else if (isHarvestPassed) disabledReason = "Harvest date has passed; orders are closed.";
+  if (isSoldOut) disabledReason = t.batchDetail.disabledSoldOut;
+  else if (isClosed) {
+    disabledReason = `${t.batchDetail.disabledClosedPrefix} ${batch.status} ${t.batchDetail.disabledClosedSuffix}`;
+  } else if (isHarvestPassed) disabledReason = t.batchDetail.disabledHarvestPassed;
   else if (userRole === "operator" || userRole === "admin") {
-    disabledReason = "Only buyers can place orders.";
+    disabledReason = t.batchDetail.disabledOnlyBuyers;
   }
 
   function handlePreOrderClick() {
@@ -107,7 +110,7 @@ export default function BatchDetailsPage() {
       router.push(`/login?callbackUrl=/batches/${batch._id}`);
       return;
     }
-    toast.info("Pre-order checkout & SSLCommerz payment will be enabled in Phase 3.");
+    toast.info(t.batchDetail.phase3Toast);
   }
 
   return (
@@ -118,7 +121,7 @@ export default function BatchDetailsPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Harvest Batches
+          {t.batchDetail.backLink}
         </Link>
 
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
@@ -141,7 +144,7 @@ export default function BatchDetailsPage() {
                 </span>
                 {isSoldOut && (
                   <span className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white">
-                    Sold Out
+                    {t.batchDetail.soldOut}
                   </span>
                 )}
               </div>
@@ -155,11 +158,11 @@ export default function BatchDetailsPage() {
 
               <div className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border bg-background p-4 text-sm">
                 <div>
-                  <span className="text-xs text-muted-foreground">Price per kg</span>
+                  <span className="text-xs text-muted-foreground">{t.batchDetail.pricePerKg}</span>
                   <p className="text-xl font-bold text-primary">৳{batch.pricePerKg}</p>
                 </div>
                 <div>
-                  <span className="text-xs text-muted-foreground">Minimum Order</span>
+                  <span className="text-xs text-muted-foreground">{t.batchDetail.minOrder}</span>
                   <p className="text-lg font-bold">{batch.minOrderKg} kg</p>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -172,12 +175,14 @@ export default function BatchDetailsPage() {
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Truck className="h-4 w-4 text-primary" />
-                  <span>Delivery: ৳{batch.deliveryCharge}</span>
+                  <span>
+                    {t.batchDetail.deliveryPrefix} ৳{batch.deliveryCharge}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Package className="h-4 w-4 text-primary" />
                   <span>
-                    {batch.availableKg} / {batch.totalKg} kg left
+                    {batch.availableKg} / {batch.totalKg} {t.batchDetail.leftText}
                   </span>
                 </div>
               </div>
@@ -185,8 +190,13 @@ export default function BatchDetailsPage() {
               {/* Availability Progress Bar */}
               <div className="mt-4">
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Pre-ordered: {soldKg} kg</span>
-                  <span>{progressPct}% claimed</span>
+                  <span>
+                    {t.batchDetail.preOrderedPrefix} {soldKg} kg
+                  </span>
+                  <span>
+                    {progressPct}
+                    {t.batchDetail.claimedSuffix}
+                  </span>
                 </div>
                 <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-accent">
                   <div
@@ -223,7 +233,7 @@ export default function BatchDetailsPage() {
               {disabledReason ? (
                 <div className="space-y-2">
                   <Button className="w-full" disabled>
-                    Pre-order Now
+                    {t.batchDetail.preOrderNow}
                   </Button>
                   <p className="text-center text-xs font-medium text-destructive">
                     {disabledReason}
@@ -231,7 +241,9 @@ export default function BatchDetailsPage() {
                 </div>
               ) : (
                 <Button className="w-full" size="lg" onClick={handlePreOrderClick}>
-                  {session?.user ? "Pre-order Now" : "Login to Pre-order"}
+                  {session?.user
+                    ? t.batchDetail.preOrderNow
+                    : t.batchDetail.loginToPreOrder}
                 </Button>
               )}
             </div>
@@ -241,7 +253,7 @@ export default function BatchDetailsPage() {
         {/* Recent Farm/Batch Reviews (if any) */}
         {reviews.length > 0 && (
           <div className="mt-10 rounded-2xl border border-border bg-surface p-6">
-            <h2 className="text-lg font-bold">Buyer Reviews</h2>
+            <h2 className="text-lg font-bold">{t.batchDetail.reviewsTitle}</h2>
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               {reviews.map((rev, i) => (
                 <div key={i} className="rounded-xl border border-border bg-background p-4">

@@ -43,10 +43,10 @@ export function Navbar() {
     | undefined;
   const roleLabel =
     user?.role === "admin"
-      ? "Admin"
+      ? t.nav.roleAdmin
       : user?.role === "operator"
-        ? "Operator"
-        : "User";
+        ? t.nav.roleOperator
+        : t.nav.roleUser;
 
   const navItems = [
     { href: "/", label: t.nav.home },
@@ -60,7 +60,7 @@ export function Navbar() {
     setMobileOpen(false);
     clearCachedJwt();
     await signOut();
-    toast.success("Logged out successfully.");
+    toast.success(t.nav.logoutSuccess);
     router.push("/login");
   }
 
@@ -137,7 +137,9 @@ export function Navbar() {
                     <UserIcon className="h-4 w-4" />
                   </span>
                 )}
-                <span className="max-w-[110px] truncate">{user.name || "Account"}</span>
+                <span className="max-w-[110px] truncate">
+                  {user.name || t.nav.accountFallback}
+                </span>
                 <ChevronDown className="h-4 w-4 text-muted-foreground" />
               </button>
 

@@ -127,7 +127,7 @@ function BatchesContent() {
             size="sm"
             className="absolute right-1 top-1/2 h-8 -translate-y-1/2"
           >
-            Search
+            {t.batches.searchBtn}
           </Button>
         </form>
 
@@ -175,7 +175,9 @@ function BatchesContent() {
       {/* Results Count */}
       {!loading && (
         <p className="mt-4 text-xs font-medium text-muted-foreground">
-          Showing {batches.length} of {total} open batches (Page {urlPage} of {totalPages})
+          {t.batches.showingPrefix} {batches.length} {t.batches.ofText} {total}{" "}
+          {t.batches.openBatchesText} ({t.batches.pageText} {urlPage} {t.batches.ofText}{" "}
+          {totalPages})
         </p>
       )}
 

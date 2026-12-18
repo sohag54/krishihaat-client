@@ -1,12 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/contexts/language-context";
 
 export default function NotFoundPage() {
+  const { t } = useLanguage();
+
   return (
     <PublicShell>
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-        {/* Farm-themed SVG illustration */}
         <svg
           viewBox="0 0 220 140"
           className="h-36 w-56 text-primary"
@@ -39,16 +43,16 @@ export default function NotFoundPage() {
         </svg>
 
         <p className="mt-4 text-sm font-bold uppercase tracking-widest text-primary">
-          404 — Field Not Found
+          {t.notFound.eyebrow}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-          This harvest page could not be found
+          {t.notFound.title}
         </h1>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          The batch or route you are looking for may have moved or does not exist.
+          {t.notFound.desc}
         </p>
         <Link href="/" className="mt-6">
-          <Button>Back to Home</Button>
+          <Button>{t.notFound.backHome}</Button>
         </Link>
       </main>
     </PublicShell>

@@ -57,18 +57,18 @@ export function HomeContent() {
   const trustPoints = [
     {
       icon: ShieldCheck,
-      title: "Verified Farmer Cooperatives",
-      desc: "Every operator is manually verified by KrishiHaat Admin before listing any harvest.",
+      title: t.home.trust1Title,
+      desc: t.home.trust1Desc,
     },
     {
       icon: Users,
-      title: "Zero Middlemen Markup",
-      desc: "Farmers receive fair pre-harvest capital while buyers pay transparent source prices.",
+      title: t.home.trust2Title,
+      desc: t.home.trust2Desc,
     },
     {
       icon: CheckCircle2,
-      title: "Origin & Harvest Traceability",
-      desc: "Know the exact growing district, harvest date, and farm group behind every kg.",
+      title: t.home.trust3Title,
+      desc: t.home.trust3Desc,
     },
   ];
 
@@ -148,10 +148,10 @@ export function HomeContent() {
           <div className="mt-8 rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
             <Sprout className="mx-auto h-10 w-10 text-muted-foreground" />
             <p className="mt-3 font-medium text-foreground">
-              No open harvest batches available right now.
+              {t.home.emptyBatchesTitle}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Check back soon or browse all listings.
+              {t.home.emptyBatchesDesc}
             </p>
           </div>
         )}

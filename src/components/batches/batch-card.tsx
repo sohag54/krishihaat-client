@@ -65,7 +65,9 @@ export function BatchCard({ batch, index = 0 }: { batch: BatchItem; index?: numb
             <p className="flex items-center gap-2">
               <Package className="h-4 w-4 shrink-0 text-primary" />
               <span>
-                {isSoldOut ? "0 kg left" : `${batch.availableKg} kg available`}
+                {isSoldOut
+                  ? t.batches.kgLeftZero
+                  : `${batch.availableKg} ${t.batches.kgAvailableSuffix}`}
               </span>
             </p>
           </div>
@@ -75,7 +77,7 @@ export function BatchCard({ batch, index = 0 }: { batch: BatchItem; index?: numb
       <div className="flex items-center justify-between border-t border-border px-5 py-4">
         <div>
           <span className="text-xl font-bold text-primary">৳{batch.pricePerKg}</span>
-          <span className="text-xs text-muted-foreground"> / kg</span>
+          <span className="text-xs text-muted-foreground"> {t.batches.perKg}</span>
         </div>
         <Link href={`/batches/${batch._id}`}>
           <Button size="sm" variant={isSoldOut ? "outline" : "default"}>

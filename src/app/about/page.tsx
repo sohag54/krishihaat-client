@@ -1,25 +1,18 @@
+"use client";
+
 import Link from "next/link";
 import { ShieldCheck, Sprout, Truck, Users } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/contexts/language-context";
 
 export default function AboutPage() {
+  const { t } = useLanguage();
+
   const pillars = [
-    {
-      icon: Users,
-      title: "Direct Farmer Empowerment",
-      body: "Farmer cooperatives and agro-entrepreneurs know exact demand before harvest and receive upfront online pre-order commitments.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Admin-Verified Batches",
-      body: "Only Admin-verified operators can publish batches from active master crops, ensuring authentic district origin and transparent pricing.",
-    },
-    {
-      icon: Truck,
-      title: "Tracked Farm-to-Home Fulfilment",
-      body: "Operators move batches from Open to Dispatched and Delivered, updating every confirmed buyer order automatically.",
-    },
+    { icon: Users, title: t.about.pillar1Title, body: t.about.pillar1Desc },
+    { icon: ShieldCheck, title: t.about.pillar2Title, body: t.about.pillar2Desc },
+    { icon: Truck, title: t.about.pillar3Title, body: t.about.pillar3Desc },
   ];
 
   return (
@@ -27,16 +20,13 @@ export default function AboutPage() {
       <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
         <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
           <Sprout className="h-3.5 w-3.5" />
-          About KrishiHaat
+          {t.about.badge}
         </div>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Connecting Bangladeshi Farmers Directly With City Buyers
+          {t.about.title}
         </h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          Across Bangladesh, seasonal produce such as Rajshahi Himsagar mangoes, Dinajpur
-          lychees, aromatic Chinigura rice, Sundarbans honey, and fresh river fish often
-          passes through 3 to 4 middlemen before reaching urban households. KrishiHaat
-          replaces opaque supply chains with transparent pre-harvest batch reservations.
+          {t.about.intro}
         </p>
 
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -61,10 +51,10 @@ export default function AboutPage() {
 
         <div className="mt-10 flex flex-wrap gap-3">
           <Link href="/batches">
-            <Button>Browse Open Batches</Button>
+            <Button>{t.about.browseBtn}</Button>
           </Link>
           <Link href="/register">
-            <Button variant="outline">Register as Buyer or Operator</Button>
+            <Button variant="outline">{t.about.registerBtn}</Button>
           </Link>
         </div>
       </section>
