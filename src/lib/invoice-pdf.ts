@@ -21,6 +21,17 @@ export interface InvoiceOrderInput {
   createdAt?: string;
 }
 
+export function canDownloadInvoice(
+  order: Pick<InvoiceOrderInput, "status" | "paymentStatus"> | null | undefined
+): boolean {
+  if (!order) return false;
+  return (
+    order.paymentStatus === "paid" &&
+    order.status !== "failed" &&
+    order.status !== "cancelled"
+  );
+}
+
 export function buildInvoiceLines(order: InvoiceOrderInput) {
   const unitPrice =
     typeof order.pricePerKg === "number" && Number.isFinite(order.pricePerKg)
@@ -46,6 +57,10 @@ export function buildInvoiceLines(order: InvoiceOrderInput) {
 }
 
 export function downloadOrderInvoicePdf(order: InvoiceOrderInput) {
+  if (!canDownloadInvoice(order)) {
+    throw new Error("Invoice is only available for paid orders.");
+  }
+
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const { invoiceDate, harvestDate, subtotal, delivery, unitPrice } =
     buildInvoiceLines(order);
