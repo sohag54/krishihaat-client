@@ -2,10 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { getAuth } from "@/lib/auth";
-
-export const JWT_ISSUER = "krishihaat-client";
-export const JWT_AUDIENCE = "krishihaat-api";
-export const JWT_EXPIRATION = "15m";
+import { JWT_AUDIENCE, JWT_EXPIRATION, JWT_ISSUER } from "@/lib/jwt-constants";
 
 /**
  * Issues a short-lived HS256 JWT for Express API calls ONLY when a valid
