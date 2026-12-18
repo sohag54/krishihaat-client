@@ -1,17 +1,19 @@
+export type QuantityErrorCode = "INVALID_INTEGER" | "MIN_ORDER" | "MAX_STOCK";
+
 export function validatePreOrderQuantity(
   rawValue: string | number,
   minOrderKg: number,
   availableKg: number
-): string | null {
+): QuantityErrorCode | null {
   const num = typeof rawValue === "number" ? rawValue : Number(rawValue);
   if (!Number.isFinite(num) || !Number.isInteger(num)) {
-    return "Quantity must be a whole number (kg).";
+    return "INVALID_INTEGER";
   }
   if (num < minOrderKg) {
-    return `Minimum order is ${minOrderKg} kg.`;
+    return "MIN_ORDER";
   }
   if (num > availableKg) {
-    return `Maximum available quantity is ${availableKg} kg.`;
+    return "MAX_STOCK";
   }
   return null;
 }

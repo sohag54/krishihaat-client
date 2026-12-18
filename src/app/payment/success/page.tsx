@@ -3,7 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  XCircle,
+} from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { Button } from "@/components/ui/button";
@@ -24,10 +30,10 @@ interface OrderDetailPayload {
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
   const { t } = useLanguage();
-  const tranId = searchParams.get("tranId") || "";
-  const refundParam = searchParams.get("refundPending") === "true";
+  const tranId = searchParams.get("tranId")?.trim() || "";
 
   const [data, setData] = React.useState<OrderDetailPayload["order"] | null>(null);
+  const [lookupError, setLookupError] = React.useState(!tranId);
   const [loading, setLoading] = React.useState(Boolean(tranId));
 
   React.useEffect(() => {
@@ -36,9 +42,16 @@ function PaymentSuccessContent() {
 
     apiFetch<OrderDetailPayload>(`/orders/by-tran/${encodeURIComponent(tranId)}`)
       .then((res) => {
-        if (active && res?.order) setData(res.order);
+        if (!active) return;
+        if (res?.order) {
+          setData(res.order);
+        } else {
+          setLookupError(true);
+        }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setLookupError(true);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -48,52 +61,82 @@ function PaymentSuccessContent() {
     };
   }, [tranId]);
 
-  const isRefundPending = refundParam || data?.paymentStatus === "refund_pending";
+  const isPaid = data?.paymentStatus === "paid";
+  const isRefundPending = data?.paymentStatus === "refund_pending";
 
   return (
     <section className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-16">
       <div className="w-full rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
         {loading ? (
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+          <div className="space-y-3 py-4">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">{t.payment.verifying}</p>
+          </div>
+        ) : lookupError || !data ? (
+          <>
+            <XCircle className="mx-auto h-12 w-12 text-destructive" />
+            <h1 className="mt-4 text-2xl font-extrabold">{t.payment.errorTitle}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{t.payment.errorSubtitle}</p>
+            <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Link href="/dashboard/user">
+                <Button className="w-full">{t.payment.myOrdersBtn}</Button>
+              </Link>
+              <Link href="/batches">
+                <Button variant="outline" className="w-full">
+                  {t.payment.browseBatchesBtn}
+                </Button>
+              </Link>
+            </div>
+          </>
         ) : (
           <>
-            {isRefundPending ? (
+            {isPaid ? (
+              <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
+            ) : isRefundPending ? (
               <AlertTriangle className="mx-auto h-12 w-12 text-amber-500" />
             ) : (
-              <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
+              <Clock className="mx-auto h-12 w-12 text-muted-foreground" />
             )}
 
             <h1 className="mt-4 text-2xl font-extrabold">
-              {isRefundPending ? t.payment.refundTitle : t.payment.successTitle}
+              {isPaid
+                ? t.payment.successTitle
+                : isRefundPending
+                  ? t.payment.refundTitle
+                  : t.payment.pendingTitle}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {isRefundPending ? t.payment.refundSubtitle : t.payment.successSubtitle}
+              {isPaid
+                ? t.payment.successSubtitle
+                : isRefundPending
+                  ? t.payment.refundSubtitle
+                  : t.payment.pendingSubtitle}
             </p>
 
-            {data && (
-              <div className="mt-6 space-y-2 rounded-xl border border-border bg-background p-4 text-left text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t.payment.batchLabel}</span>
-                  <span className="font-semibold">{data.batchTitle}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t.payment.quantityLabel}</span>
-                  <span className="font-semibold">{data.quantityKg} kg</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t.payment.amountLabel}</span>
-                  <span className="font-semibold text-primary">৳{data.totalAmount}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t.payment.tranIdLabel}</span>
-                  <span className="font-mono text-xs">{data.tranId}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t.payment.statusLabel}</span>
-                  <span className="font-semibold uppercase">{data.status}</span>
-                </div>
+            <div className="mt-6 space-y-2 rounded-xl border border-border bg-background p-4 text-left text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t.payment.batchLabel}</span>
+                <span className="font-semibold">{data.batchTitle}</span>
               </div>
-            )}
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t.payment.quantityLabel}</span>
+                <span className="font-semibold">{data.quantityKg} kg</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t.payment.amountLabel}</span>
+                <span className="font-semibold text-primary">৳{data.totalAmount}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t.payment.tranIdLabel}</span>
+                <span className="font-mono text-xs">{data.tranId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t.payment.statusLabel}</span>
+                <span className="font-semibold uppercase">
+                  {data.status} ({data.paymentStatus})
+                </span>
+              </div>
+            </div>
 
             <Link href="/dashboard/user" className="mt-6 block">
               <Button className="w-full">{t.payment.myOrdersBtn}</Button>

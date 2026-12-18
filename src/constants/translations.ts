@@ -133,13 +133,26 @@ export const TRANSLATIONS = {
       submitBtn: "Proceed to SSLCommerz Payment",
       submittingBtn: "Redirecting to Payment...",
       cancelBtn: "Cancel",
+      requiredFieldsError: "Phone, delivery district, and delivery address are required.",
+      gatewayUrlError: "Payment gateway URL was not returned.",
+      initFailedError: "Failed to initiate pre-order.",
+      qtyInvalidInteger: "Quantity must be a whole number (kg).",
+      qtyMinErrorPrefix: "Minimum order is",
+      qtyMaxErrorPrefix: "Maximum available quantity is",
     },
     payment: {
+      verifying: "Verifying your payment status...",
       successTitle: "Pre-Order Confirmed!",
       successSubtitle: "Your payment has been validated and your harvest reservation is confirmed.",
       refundTitle: "Batch Sold Out — Refund Pending",
       refundSubtitle:
         "Another buyer completed payment for the remaining stock moments earlier. Your payment was received and marked Refund Pending.",
+      pendingTitle: "Payment Verification Pending",
+      pendingSubtitle:
+        "Your order has not been confirmed yet. Please check My Orders shortly or contact support if payment was deducted.",
+      errorTitle: "Order Not Found or Unavailable",
+      errorSubtitle:
+        "We could not verify this transaction for your account. If you were charged, please check My Orders.",
       batchLabel: "Batch",
       quantityLabel: "Quantity",
       amountLabel: "Amount Paid",
@@ -298,13 +311,26 @@ export const TRANSLATIONS = {
       submitBtn: "SSLCommerz পেমেন্টে যান",
       submittingBtn: "পেমেন্ট গেটওয়েতে যাচ্ছে...",
       cancelBtn: "বাতিল",
+      requiredFieldsError: "ফোন নম্বর, ডেলিভারি জেলা এবং ঠিকানা আবশ্যক।",
+      gatewayUrlError: "পেমেন্ট গেটওয়ে লিংক পাওয়া যায়নি।",
+      initFailedError: "প্রি-অর্ডার শুরু করা যায়নি।",
+      qtyInvalidInteger: "পরিমাণ অবশ্যই পূর্ণ সংখ্যা (কেজি) হতে হবে।",
+      qtyMinErrorPrefix: "সর্বনিম্ন অর্ডার",
+      qtyMaxErrorPrefix: "সর্বোচ্চ উপলব্ধ পরিমাণ",
     },
     payment: {
+      verifying: "আপনার পেমেন্টের অবস্থা যাচাই করা হচ্ছে...",
       successTitle: "প্রি-অর্ডার নিশ্চিত হয়েছে!",
       successSubtitle: "আপনার পেমেন্ট যাচাই হয়েছে এবং ফসলের প্রি-অর্ডার নিশ্চিত হয়েছে।",
       refundTitle: "ব্যাচ শেষ — রিফান্ড পেন্ডিং",
       refundSubtitle:
         "একই সময়ে অন্য ক্রেতা অবশিষ্ট স্টক কিনে নিয়েছেন। আপনার পেমেন্ট গৃহীত হয়েছে এবং অর্ডারটি রিফান্ড পেন্ডিং হিসেবে চিহ্নিত হয়েছে।",
+      pendingTitle: "পেমেন্ট যাচাই প্রক্রিয়াধীন",
+      pendingSubtitle:
+        "আপনার অর্ডারটি এখনো নিশ্চিত হয়নি। অনুগ্রহ করে কিছুক্ষণ পর আমার অর্ডার পাতায় দেখুন।",
+      errorTitle: "অর্ডার পাওয়া যায়নি বা অকার্যকর",
+      errorSubtitle:
+        "আপনার অ্যাকাউন্টের জন্য এই ট্রানজেকশনটি যাচাই করা যায়নি। অনুগ্রহ করে আমার অর্ডার দেখুন।",
       batchLabel: "ব্যাচ",
       quantityLabel: "পরিমাণ",
       amountLabel: "পরিশোধিত টাকা",

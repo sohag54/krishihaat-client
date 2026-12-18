@@ -120,11 +120,19 @@ export default function BatchDetailsPage() {
   }
 
   const parsedQty = Number(quantityInput);
-  const qtyError = validatePreOrderQuantity(
+  const qtyErrorCode = validatePreOrderQuantity(
     quantityInput,
     batch.minOrderKg,
     batch.availableKg
   );
+  const qtyError =
+    qtyErrorCode === "INVALID_INTEGER"
+      ? t.orderForm.qtyInvalidInteger
+      : qtyErrorCode === "MIN_ORDER"
+        ? `${t.orderForm.qtyMinErrorPrefix} ${batch.minOrderKg} kg.`
+        : qtyErrorCode === "MAX_STOCK"
+          ? `${t.orderForm.qtyMaxErrorPrefix} ${batch.availableKg} kg.`
+          : null;
   const subtotal =
     Number.isInteger(parsedQty) && parsedQty > 0
       ? parsedQty * batch.pricePerKg
@@ -154,7 +162,7 @@ export default function BatchDetailsPage() {
       return;
     }
     if (!buyerPhone.trim() || !deliveryDistrict || !deliveryAddress.trim()) {
-      toast.error("Phone, delivery district, and delivery address are required.");
+      toast.error(t.orderForm.requiredFieldsError);
       return;
     }
 
@@ -172,13 +180,13 @@ export default function BatchDetailsPage() {
       });
 
       if (!result?.gatewayUrl) {
-        throw new Error("Payment gateway URL was not returned.");
+        throw new Error(t.orderForm.gatewayUrlError);
       }
 
       window.location.assign(result.gatewayUrl);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to initiate pre-order."
+        error instanceof Error ? error.message : t.orderForm.initFailedError
       );
       setSubmittingOrder(false);
     }
