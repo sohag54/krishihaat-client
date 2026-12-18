@@ -4,7 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { sanitizeNewUserFields, stripPrivilegedUserFields } from "../src/lib/auth.ts";
 import { validatePassword, getDashboardPathForRole } from "../src/lib/validation.ts";
 import { GET as getJwtRoute } from "../src/app/api/auth/get-jwt/route.ts";
-import { buildScopedCleanupFilters } from "./live-auth-db.integration.test.ts";
+import { buildScopedCleanupFilters } from "./helpers/cleanup-filters.ts";
 
 test("BetterAuth sanitizeNewUserFields prevents admin escalation and self-verification", () => {
   const adminAttempt = sanitizeNewUserFields({
