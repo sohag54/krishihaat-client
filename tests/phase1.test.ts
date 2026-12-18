@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SignJWT, jwtVerify } from "jose";
 import { sanitizeNewUserFields, stripPrivilegedUserFields } from "../src/lib/auth.ts";
 import { validatePassword, getDashboardPathForRole } from "../src/lib/validation.ts";
-import { issueJwtFromHeaders } from "../src/lib/jwt-bridge.ts";
+import { GET as getJwtRoute } from "../src/app/api/auth/get-jwt/route.ts";
 import { buildScopedCleanupFilters } from "./live-auth-db.integration.test.ts";
 
 test("BetterAuth sanitizeNewUserFields prevents admin escalation and self-verification", () => {
@@ -75,24 +75,33 @@ test("[UNIT] JWT bridge contract signs HS256 15m token with required issuer, aud
   assert.equal(payload.aud, "krishihaat-api");
 });
 
-test("JWT bridge fails securely with 500 when JWT_SECRET is missing", async () => {
+test("GET /api/auth/get-jwt route handler fails securely with 500 when JWT_SECRET is missing", async () => {
   const prev = process.env.JWT_SECRET;
   delete process.env.JWT_SECRET;
   try {
-    const res = await issueJwtFromHeaders(new Headers());
+    const res = await getJwtRoute(new Request("http://localhost:3000/api/auth/get-jwt"));
     assert.equal(res.status, 500);
-    assert.equal(res.body.success, false);
+    const body = (await res.json()) as { success: boolean };
+    assert.equal(body.success, false);
   } finally {
     if (prev !== undefined) process.env.JWT_SECRET = prev;
   }
 });
 
-test("Scoped cleanup filter builder never produces unfiltered {} queries", () => {
+test("Scoped $or cleanup handles partial failures and never produces unfiltered {} queries", () => {
   assert.throws(() => buildScopedCleanupFilters([], []), /Refusing unfiltered cleanup/);
 
+  // Partial failure: user created by email before ID was captured
+  const partialFilters = buildScopedCleanupFilters([], ["Partial@Example.com"]);
+  assert.deepEqual(partialFilters.usersFilter, {
+    email: { $in: ["partial@example.com"] },
+  });
+  assert.equal(partialFilters.authChildFilter, null);
+
+  // Full capture: both ID and email -> $or filter
   const testId = "65f000000000000000000001";
-  const filters = buildScopedCleanupFilters([testId], ["test@example.com"]);
-  assert.ok("$in" in filters.usersFilter._id!);
-  assert.ok(filters.authChildFilter.userId.$in.includes(testId));
-  assert.deepEqual(filters.verificationFilter.identifier.$in, ["test@example.com"]);
+  const fullFilters = buildScopedCleanupFilters([testId], ["test@example.com"]);
+  assert.ok(Array.isArray((fullFilters.usersFilter as { $or?: unknown[] }).$or));
+  assert.ok(fullFilters.authChildFilter!.userId.$in.includes(testId));
+  assert.deepEqual(fullFilters.verificationFilter!.identifier.$in, ["test@example.com"]);
 });
