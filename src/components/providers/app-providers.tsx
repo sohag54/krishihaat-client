@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "./theme-provider";
+import { LanguageProvider } from "@/contexts/language-context";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -12,8 +13,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      {children}
-      <Toaster richColors position="top-right" closeButton />
+      <LanguageProvider>
+        {children}
+        <Toaster richColors position="top-right" closeButton />
+      </LanguageProvider>
     </ThemeProvider>
   );
 }
