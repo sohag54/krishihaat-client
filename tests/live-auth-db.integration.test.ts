@@ -147,10 +147,10 @@ test(
       assert.ok(mongooseBuyer.createdAt instanceof Date);
       assert.ok(mongooseBuyer.updatedAt instanceof Date);
 
-      // 3. Create a user via Mongoose and verify BetterAuth adapter / shared collection compatibility
+      // 3. Create a user via Mongoose and read it back through BetterAuth's adapter context API
       // Limitation documented: BetterAuth stores password hashes in `account` (`providerId: 'credential'`),
-      // so a bare Mongoose-created User can be read from the shared `users` collection / adapter,
-      // but cannot sign in via BetterAuth `signInEmail` without a matching `account` record.
+      // so a bare Mongoose-created User can be read via BetterAuth's adapter by ID,
+      // but cannot sign in via `signInEmail` without a matching `account` record.
       const createdByMongoose = await User.create({
         name: "Mongoose Created User",
         email: mongooseEmail,
@@ -158,9 +158,20 @@ test(
         isVerified: false,
       });
       createdUserIds.push(String(createdByMongoose._id));
-      const rawRead = await db.collection("users").findOne({ _id: createdByMongoose._id });
-      assert.ok(rawRead);
-      assert.equal(rawRead.email, mongooseEmail);
+      const ctx = await auth.$context;
+      const betterAuthUser = await ctx.adapter.findOne<{
+        id: string;
+        email: string;
+        role?: string;
+        isVerified?: boolean;
+      }>({
+        model: "user",
+        where: [{ field: "id", value: String(createdByMongoose._id) }],
+      });
+      assert.ok(betterAuthUser, "BetterAuth adapter must read Mongoose-created user by ID");
+      assert.equal(betterAuthUser.email, mongooseEmail);
+      assert.equal(betterAuthUser.role, "user");
+      assert.equal(betterAuthUser.isVerified, false);
 
       // 4. Register Operator -> preserves role='operator', isVerified=false
       const opSignup = await auth.api.signUpEmail({
@@ -177,7 +188,7 @@ test(
       assert.ok(opSignup?.user?.id);
       createdUserIds.push(String(opSignup.user.id));
 
-      // 5. Route-handler-level test of actual Next.js GET /api/auth/get-jwt
+      // 5. Route-handler test of exported Next.js GET /api/auth/get-jwt handler
       const unauthRes = await getJwtRoute(
         new Request("http://localhost:3000/api/auth/get-jwt")
       );
@@ -185,12 +196,12 @@ test(
 
       const invalidCookieRes = await getJwtRoute(
         new Request("http://localhost:3000/api/auth/get-jwt", {
-          headers: { cookie: "better-auth.session_token=invalid-expired-token" },
+          headers: { cookie: "better-auth.session_token=invalid-token" },
         })
       );
       assert.equal(invalidCookieRes.status, 401);
 
-      // Sign in as buyer -> get real session cookie -> call actual GET /api/auth/get-jwt route
+      // Sign in as buyer -> get real session cookie -> call GET /api/auth/get-jwt route handler
       const signInRes = await auth.api.signInEmail({
         body: { email: buyerEmail, password },
         asResponse: true,
@@ -207,6 +218,19 @@ test(
       assert.equal(buyerJwtRes.status, 200);
       const buyerJwtJson = (await buyerJwtRes.json()) as { token?: string };
       assert.ok(buyerJwtJson.token);
+
+      // Genuine expired BetterAuth session test: expire the buyer's DB session and verify 401
+      const buyerObjId = new ObjectId(String(buyerSignup.user.id));
+      await db.collection("session").updateMany(
+        { userId: { $in: [String(buyerSignup.user.id), buyerObjId] } },
+        { $set: { expiresAt: new Date(Date.now() - 60_000) } }
+      );
+      const expiredSessionRes = await getJwtRoute(
+        new Request("http://localhost:3000/api/auth/get-jwt", {
+          headers: { cookie: buyerCookie },
+        })
+      );
+      assert.equal(expiredSessionRes.status, 401);
 
       // 6. Verify bridge-issued JWT against real Express middlewares + real MongoDB _id lookup
       const buyerPass = await runMiddlewareChain([verifyToken, verifyUser], {
