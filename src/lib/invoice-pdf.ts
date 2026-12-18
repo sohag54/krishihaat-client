@@ -21,14 +21,19 @@ export interface InvoiceOrderInput {
   createdAt?: string;
 }
 
+const INVOICE_ALLOWED_ORDER_STATUSES = new Set([
+  "confirmed",
+  "dispatched",
+  "delivered",
+]);
+
 export function canDownloadInvoice(
   order: Pick<InvoiceOrderInput, "status" | "paymentStatus"> | null | undefined
 ): boolean {
   if (!order) return false;
   return (
     order.paymentStatus === "paid" &&
-    order.status !== "failed" &&
-    order.status !== "cancelled"
+    INVOICE_ALLOWED_ORDER_STATUSES.has(order.status)
   );
 }
 

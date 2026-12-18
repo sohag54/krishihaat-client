@@ -17,8 +17,10 @@ test("Phase 5 /ai Harvest Assistant route exists", () => {
 test("canDownloadInvoice & downloadOrderInvoicePdf reject unpaid, failed, cancelled, and refund_pending orders", () => {
   const nonPaidCases = [
     { status: "pending", paymentStatus: "unpaid" },
+    { status: "pending", paymentStatus: "paid" },
     { status: "failed", paymentStatus: "unpaid" },
     { status: "cancelled", paymentStatus: "refund_pending" },
+    { status: "refund_pending", paymentStatus: "paid" },
     { status: "cancelled", paymentStatus: "paid" },
     { status: "failed", paymentStatus: "paid" },
   ];
@@ -39,6 +41,7 @@ test("canDownloadInvoice & downloadOrderInvoicePdf reject unpaid, failed, cancel
   }
 
   assert.equal(canDownloadInvoice({ status: "confirmed", paymentStatus: "paid" }), true);
+  assert.equal(canDownloadInvoice({ status: "dispatched", paymentStatus: "paid" }), true);
   assert.equal(canDownloadInvoice({ status: "delivered", paymentStatus: "paid" }), true);
 });
 
