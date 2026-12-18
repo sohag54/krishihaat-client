@@ -11,11 +11,18 @@ function createBetterAuthInstance(
   const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
+  const normalizedBaseUrl = betterAuthUrl.replace(/\/$/, "");
+  const vercelOrigin = process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL.trim().replace(/\/$/, "")}`
+    : null;
+
   return betterAuth({
     database: mongodbAdapter(db),
     secret: betterAuthSecret,
-    baseURL: betterAuthUrl,
-    trustedOrigins: [betterAuthUrl, "http://localhost:3000"].filter(Boolean),
+    baseURL: normalizedBaseUrl,
+    trustedOrigins: [normalizedBaseUrl, vercelOrigin, "http://localhost:3000"].filter(
+      (origin): origin is string => Boolean(origin)
+    ),
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 6,
