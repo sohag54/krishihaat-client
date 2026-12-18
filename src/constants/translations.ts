@@ -165,6 +165,29 @@ export const TRANSLATIONS = {
       cancelSubtitle: "You cancelled the payment session. Nothing was charged to your account.",
       backToBatchBtn: "Back to Batch",
       browseBatchesBtn: "Browse Harvest Batches",
+      downloadInvoice: "Download PDF Invoice",
+    },
+    ai: {
+      badge: "Gemini AI Harvest Advisor",
+      title: "KrishiHaat Harvest Assistant",
+      subtitle:
+        "Ask about open seasonal batches, BDT prices, harvest dates, or storage tips grounded in live farm inventory.",
+      placeholder: "Ask about mangoes, aromatic rice, honey, prices, or harvest dates...",
+      sendBtn: "Ask AI",
+      thinking: "Checking live harvest inventory...",
+      loginRequiredTitle: "Login to Chat with Harvest Assistant",
+      loginRequiredDesc:
+        "Sign in with a buyer account to ask personalized questions about open harvest batches.",
+      loginBtn: "Go to Login",
+      buyerOnlyTitle: "Buyer Account Required",
+      buyerOnlyDesc:
+        "The Harvest Assistant is tailored for buyer accounts. Operators can use AI Description Writer in Add Batch.",
+      errorFallback: "AI assistant could not respond right now. Please try again.",
+      prompt1: "Which mangoes are open right now and cheapest per kg?",
+      prompt2: "What harvests are coming from Rajshahi or Dinajpur?",
+      prompt3: "Recommend seasonal items under ৳300/kg.",
+      welcome:
+        "Assalamu Alaikum! Ask me anything about KrishiHaat's currently open harvest batches, prices in BDT, or delivery timelines.",
     },
     notFound: {
       eyebrow: "404 — Field Not Found",
@@ -343,6 +366,29 @@ export const TRANSLATIONS = {
       cancelSubtitle: "আপনি পেমেন্ট প্রক্রিয়া বাতিল করেছেন। আপনার অ্যাকাউন্ট থেকে কোনো টাকা কাটা হয়নি।",
       backToBatchBtn: "ব্যাচে ফিরে যান",
       browseBatchesBtn: "সব ব্যাচ দেখুন",
+      downloadInvoice: "পিডিএফ ইনভয়েস ডাউনলোড",
+    },
+    ai: {
+      badge: "জেমিনি এআই ফসল উপদেষ্টা",
+      title: "কৃষিহাট হার্ভেস্ট অ্যাসিস্ট্যান্ট",
+      subtitle:
+        "লাইভ ফার্ম ইনভেন্টরির ওপর ভিত্তি করে চলমান ফসলের ব্যাচ, দাম, ফসল তোলার তারিখ ও সংরক্ষণ টিপস জানতে প্রশ্ন করুন।",
+      placeholder: "আম, সুগন্ধি চাল, মধু, দাম বা ফসল তোলার তারিখ সম্পর্কে জিজ্ঞাসা করুন...",
+      sendBtn: "জিজ্ঞাসা করুন",
+      thinking: "লাইভ ফসলের তথ্য যাচাই করা হচ্ছে...",
+      loginRequiredTitle: "এআই সহায়কের সাথে কথা বলতে লগইন করুন",
+      loginRequiredDesc:
+        "চলমান ফসলের ব্যাচ সম্পর্কে জানতে অনুগ্রহ করে ক্রেতা অ্যাকাউন্ট দিয়ে লগইন করুন।",
+      loginBtn: "লগইন করুন",
+      buyerOnlyTitle: "ক্রেতা অ্যাকাউন্ট প্রয়োজন",
+      buyerOnlyDesc:
+        "হার্ভেস্ট অ্যাসিস্ট্যান্ট ক্রেতা অ্যাকাউন্টের জন্য। অপারেটররা ব্যাচ যোগ করার সময় এআই ডেসক্রিপশন রাইটার ব্যবহার করতে পারবেন।",
+      errorFallback: "এআই সহায়ক এই মুহূর্তে উত্তর দিতে পারেনি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      prompt1: "এখন কোন আমগুলো খোলা আছে এবং কেজি প্রতি সবচেয়ে কম দাম কোনটির?",
+      prompt2: "রাজশাহী বা দিনাজপুর থেকে কোন ফসল আসছে?",
+      prompt3: "৩০০ টাকার নিচে ভালো মৌসুমি ফসল কী কী আছে?",
+      welcome:
+        "আসসালামু আলাইকুম! কৃষিহাটের চলমান ফসলের ব্যাচ, দাম এবং ফসল তোলার তারিখ নিয়ে যেকোনো প্রশ্ন করুন।",
     },
     notFound: {
       eyebrow: "৪০৪ — পৃষ্ঠা পাওয়া যায়নি",

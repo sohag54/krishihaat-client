@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, Loader2, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
@@ -35,6 +35,8 @@ export default function AddBatchPage() {
   const [minOrderKg, setMinOrderKg] = React.useState("");
   const [deliveryCharge, setDeliveryCharge] = React.useState("");
   const [uploading, setUploading] = React.useState(false);
+  const [generatingAi, setGeneratingAi] = React.useState(false);
+  const [aiKeywords, setAiKeywords] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
 
   React.useEffect(() => {
@@ -62,6 +64,36 @@ export default function AddBatchPage() {
       toast.error(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleGenerateDescription() {
+    const selectedCrop = crops.find((c) => c._id === cropId);
+    if (!selectedCrop || !district) {
+      toast.error("Please select both a crop and a district before generating with AI.");
+      return;
+    }
+
+    setGeneratingAi(true);
+    try {
+      const res = await apiFetch<{ description: string }>("/ai/batch-description", {
+        method: "POST",
+        body: JSON.stringify({
+          cropName: selectedCrop.name,
+          district,
+          keywords: aiKeywords.trim(),
+        }),
+      });
+      if (res?.description) {
+        setDescription(res.description);
+        toast.success("AI description generated!");
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to generate AI description."
+      );
+    } finally {
+      setGeneratingAi(false);
     }
   }
 
@@ -215,14 +247,39 @@ export default function AddBatchPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium">Description</label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-sm font-medium">Description</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={aiKeywords}
+                      onChange={(e) => setAiKeywords(e.target.value)}
+                      placeholder="Keywords (e.g. handpicked, carbide-free)"
+                      className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs outline-none focus:ring-2 focus:ring-ring"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={generatingAi}
+                      onClick={handleGenerateDescription}
+                    >
+                      {generatingAi ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5 text-primary" />
+                      )}
+                      <span>Write with AI</span>
+                    </Button>
+                  </div>
+                </div>
                 <textarea
                   rows={3}
                   required
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Farm quality, harvesting method, and packaging details..."
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
