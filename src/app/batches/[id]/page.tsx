@@ -17,7 +17,10 @@ import { toast } from "sonner";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api-client";
 import { useLanguage } from "@/contexts/language-context";
+import { BANGLADESH_DISTRICTS } from "@/constants/districts";
+import { computeLiveTotal, validatePreOrderQuantity } from "@/lib/order-validation";
 import type { BatchDetailResponse } from "@/types/krishihaat";
 
 export default function BatchDetailsPage() {
@@ -30,6 +33,13 @@ export default function BatchDetailsPage() {
   const [loading, setLoading] = React.useState(true);
   const [notFoundError, setNotFoundError] = React.useState(false);
   const [isHarvestPassed, setIsHarvestPassed] = React.useState(false);
+
+  const [showOrderForm, setShowOrderForm] = React.useState(false);
+  const [buyerPhone, setBuyerPhone] = React.useState("");
+  const [deliveryDistrict, setDeliveryDistrict] = React.useState("");
+  const [deliveryAddress, setDeliveryAddress] = React.useState("");
+  const [quantityInput, setQuantityInput] = React.useState("");
+  const [submittingOrder, setSubmittingOrder] = React.useState(false);
 
   React.useEffect(() => {
     const baseUrl =
@@ -48,6 +58,7 @@ export default function BatchDetailsPage() {
         if (active && json?.batch) {
           setData(json);
           setIsHarvestPassed(new Date(json.batch.harvestDate).getTime() <= Date.now());
+          setQuantityInput(String(json.batch.minOrderKg));
         }
       })
       .catch(() => {
@@ -89,7 +100,10 @@ export default function BatchDetailsPage() {
   }
 
   const { batch, farmRating, reviewCount, reviews } = data;
-  const userRole = (session?.user as { role?: string } | undefined)?.role;
+  const sessionUser = session?.user as
+    | { name?: string; email?: string; role?: string }
+    | undefined;
+  const userRole = sessionUser?.role;
   const isSoldOut = batch.availableKg <= 0;
   const isClosed = batch.status !== "open";
   const soldKg = Math.max(0, batch.totalKg - batch.availableKg);
@@ -105,12 +119,69 @@ export default function BatchDetailsPage() {
     disabledReason = t.batchDetail.disabledOnlyBuyers;
   }
 
+  const parsedQty = Number(quantityInput);
+  const qtyError = validatePreOrderQuantity(
+    quantityInput,
+    batch.minOrderKg,
+    batch.availableKg
+  );
+  const subtotal =
+    Number.isInteger(parsedQty) && parsedQty > 0
+      ? parsedQty * batch.pricePerKg
+      : 0;
+  const liveTotal = computeLiveTotal(
+    Number.isInteger(parsedQty) && parsedQty > 0 ? parsedQty : 0,
+    batch.pricePerKg,
+    batch.deliveryCharge
+  );
+
   function handlePreOrderClick() {
     if (!session?.user) {
       router.push(`/login?callbackUrl=/batches/${batch._id}`);
       return;
     }
-    toast.info(t.batchDetail.phase3Toast);
+    const u = session.user as { phone?: string; district?: string; address?: string };
+    if (u.phone && !buyerPhone) setBuyerPhone(u.phone);
+    if (u.district && !deliveryDistrict) setDeliveryDistrict(u.district);
+    if (u.address && !deliveryAddress) setDeliveryAddress(u.address);
+    setShowOrderForm(true);
+  }
+
+  async function handleOrderSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (qtyError) {
+      toast.error(qtyError);
+      return;
+    }
+    if (!buyerPhone.trim() || !deliveryDistrict || !deliveryAddress.trim()) {
+      toast.error("Phone, delivery district, and delivery address are required.");
+      return;
+    }
+
+    setSubmittingOrder(true);
+    try {
+      const result = await apiFetch<{ gatewayUrl: string }>("/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          batchId: batch._id,
+          quantityKg: parsedQty,
+          buyerPhone: buyerPhone.trim(),
+          deliveryDistrict,
+          deliveryAddress: deliveryAddress.trim(),
+        }),
+      });
+
+      if (!result?.gatewayUrl) {
+        throw new Error("Payment gateway URL was not returned.");
+      }
+
+      window.location.assign(result.gatewayUrl);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to initiate pre-order."
+      );
+      setSubmittingOrder(false);
+    }
   }
 
   return (
@@ -158,11 +229,15 @@ export default function BatchDetailsPage() {
 
               <div className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-border bg-background p-4 text-sm">
                 <div>
-                  <span className="text-xs text-muted-foreground">{t.batchDetail.pricePerKg}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t.batchDetail.pricePerKg}
+                  </span>
                   <p className="text-xl font-bold text-primary">৳{batch.pricePerKg}</p>
                 </div>
                 <div>
-                  <span className="text-xs text-muted-foreground">{t.batchDetail.minOrder}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t.batchDetail.minOrder}
+                  </span>
                   <p className="text-lg font-bold">{batch.minOrderKg} kg</p>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -239,18 +314,145 @@ export default function BatchDetailsPage() {
                     {disabledReason}
                   </p>
                 </div>
-              ) : (
+              ) : !showOrderForm ? (
                 <Button className="w-full" size="lg" onClick={handlePreOrderClick}>
                   {session?.user
                     ? t.batchDetail.preOrderNow
                     : t.batchDetail.loginToPreOrder}
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
 
-        {/* Recent Farm/Batch Reviews (if any) */}
+        {/* Buyer Pre-Order Form */}
+        {showOrderForm && !disabledReason && sessionUser && (
+          <form
+            onSubmit={handleOrderSubmit}
+            className="mt-8 rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-8"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">{t.orderForm.title}</h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowOrderForm(false)}
+              >
+                {t.orderForm.cancelBtn}
+              </Button>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-medium">{t.orderForm.buyerName}</label>
+                <input
+                  type="text"
+                  readOnly
+                  value={sessionUser.name || ""}
+                  className="mt-1 w-full rounded-lg border border-border bg-accent px-3 py-2 text-sm text-muted-foreground"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium">{t.orderForm.buyerEmail}</label>
+                <input
+                  type="email"
+                  readOnly
+                  value={sessionUser.email || ""}
+                  className="mt-1 w-full rounded-lg border border-border bg-accent px-3 py-2 text-sm text-muted-foreground"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium">{t.orderForm.phone}</label>
+                <input
+                  type="tel"
+                  required
+                  value={buyerPhone}
+                  onChange={(e) => setBuyerPhone(e.target.value)}
+                  placeholder={t.orderForm.phonePlaceholder}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium">{t.orderForm.district}</label>
+                <select
+                  required
+                  value={deliveryDistrict}
+                  onChange={(e) => setDeliveryDistrict(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">{t.orderForm.selectDistrict}</option>
+                  {BANGLADESH_DISTRICTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium">{t.orderForm.address}</label>
+                <input
+                  type="text"
+                  required
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder={t.orderForm.addressPlaceholder}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium">{t.orderForm.quantity}</label>
+                <input
+                  type="number"
+                  required
+                  step={1}
+                  min={batch.minOrderKg}
+                  max={batch.availableKg}
+                  value={quantityInput}
+                  onChange={(e) => setQuantityInput(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                />
+                {qtyError && (
+                  <p className="mt-1 text-xs text-destructive">{qtyError}</p>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-border bg-background p-4 text-sm">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>
+                    {t.orderForm.summarySubtotal} ({Number.isInteger(parsedQty) && parsedQty > 0 ? parsedQty : 0} × ৳{batch.pricePerKg})
+                  </span>
+                  <span>৳{subtotal}</span>
+                </div>
+                <div className="mt-1.5 flex justify-between text-muted-foreground">
+                  <span>{t.orderForm.summaryDelivery}</span>
+                  <span>৳{batch.deliveryCharge}</span>
+                </div>
+                <div className="mt-2 flex justify-between border-t border-border pt-2 text-base font-bold text-foreground">
+                  <span>{t.orderForm.summaryTotal}</span>
+                  <span className="text-primary">৳{liveTotal}</span>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              size="lg"
+              className="mt-6 w-full"
+              disabled={submittingOrder || Boolean(qtyError)}
+            >
+              {submittingOrder && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submittingOrder ? t.orderForm.submittingBtn : t.orderForm.submitBtn}
+            </Button>
+          </form>
+        )}
+
+        {/* Recent Farm/Batch Reviews */}
         {reviews.length > 0 && (
           <div className="mt-10 rounded-2xl border border-border bg-surface p-6">
             <h2 className="text-lg font-bold">{t.batchDetail.reviewsTitle}</h2>
