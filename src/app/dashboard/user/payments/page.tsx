@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CreditCard, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -27,7 +28,9 @@ export default function UserPaymentsPage() {
       .then((res) => {
         if (active && res?.payments) setPayments(res.payments);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : "Failed to load payments.");
+      })
       .finally(() => {
         if (active) setLoading(false);
       });

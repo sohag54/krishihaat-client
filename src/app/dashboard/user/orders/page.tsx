@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Loader2, ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -43,8 +44,11 @@ export default function UserOrdersPage() {
       .then((res) => {
         if (active && res?.orders) setOrders(res.orders);
       })
-      .catch(() => {
-        if (active) setOrders([]);
+      .catch((err) => {
+        if (active) {
+          setOrders([]);
+          toast.error(err instanceof Error ? err.message : "Failed to load orders.");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -98,50 +102,87 @@ export default function UserOrdersPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-background text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Batch</th>
-                  <th className="px-4 py-3">Farm</th>
-                  <th className="px-4 py-3">Kg</th>
-                  <th className="px-4 py-3">Total</th>
-                  <th className="px-4 py-3">Harvest Date</th>
-                  <th className="px-4 py-3">Order Status</th>
-                  <th className="px-4 py-3">Payment</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {orders.map((order) => (
-                  <tr key={order._id}>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={order.image}
-                          alt={order.batchTitle}
-                          className="h-10 w-14 rounded-lg object-cover"
-                        />
-                        <span className="font-semibold">{order.batchTitle}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{order.farmName}</td>
-                    <td className="px-4 py-3 font-medium">{order.quantityKg} kg</td>
-                    <td className="px-4 py-3 font-bold text-primary">৳{order.totalAmount}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
+          <>
+            {/* Mobile Cards */}
+            <div className="mt-6 space-y-3 md:hidden">
+              {orders.map((order) => (
+                <div
+                  key={order._id}
+                  className="rounded-2xl border border-border bg-surface p-4 shadow-sm"
+                >
+                  <div className="flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={order.image}
+                      alt={order.batchTitle}
+                      className="h-12 w-16 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{order.batchTitle}</p>
+                      <p className="text-xs text-muted-foreground">{order.farmName}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between text-sm">
+                    <span>{order.quantityKg} kg</span>
+                    <span className="font-bold text-primary">৳{order.totalAmount}</span>
+                    <span className="text-xs text-muted-foreground">
                       {new Date(order.harvestDate).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={order.status} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={order.paymentStatus} />
-                    </td>
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2">
+                    <StatusBadge status={order.status} />
+                    <StatusBadge status={order.paymentStatus} />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="mt-6 hidden overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-border bg-background text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Batch</th>
+                    <th className="px-4 py-3">Farm</th>
+                    <th className="px-4 py-3">Kg</th>
+                    <th className="px-4 py-3">Total</th>
+                    <th className="px-4 py-3">Harvest Date</th>
+                    <th className="px-4 py-3">Order Status</th>
+                    <th className="px-4 py-3">Payment</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {orders.map((order) => (
+                    <tr key={order._id}>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={order.image}
+                            alt={order.batchTitle}
+                            className="h-10 w-14 rounded-lg object-cover"
+                          />
+                          <span className="font-semibold">{order.batchTitle}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">{order.farmName}</td>
+                      <td className="px-4 py-3 font-medium">{order.quantityKg} kg</td>
+                      <td className="px-4 py-3 font-bold text-primary">৳{order.totalAmount}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {new Date(order.harvestDate).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={order.status} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={order.paymentStatus} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </DashboardShell>
     </RoleGuard>

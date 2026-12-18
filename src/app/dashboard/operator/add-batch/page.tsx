@@ -11,6 +11,7 @@ import { BANGLADESH_DISTRICTS } from "@/constants/districts";
 import { apiFetch } from "@/lib/api-client";
 import { useSession } from "@/lib/auth-client";
 import { uploadImageToImgBB } from "@/lib/imgbb";
+import { validateBatchFormNumbers } from "@/lib/dashboard-helpers";
 import type { CropItem } from "@/types/krishihaat";
 
 export default function AddBatchPage() {
@@ -44,7 +45,9 @@ export default function AddBatchPage() {
       .then((data: { crops?: CropItem[] } | null) => {
         if (data?.crops) setCrops(data.crops);
       })
-      .catch(() => {});
+      .catch(() => {
+        toast.error("Failed to load active crops.");
+      });
   }, []);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -66,6 +69,17 @@ export default function AddBatchPage() {
     e.preventDefault();
     if (!isVerified) {
       toast.error("Only verified operators can create batches.");
+      return;
+    }
+
+    const numErr = validateBatchFormNumbers({
+      totalKg: Number(totalKg),
+      pricePerKg: Number(pricePerKg),
+      minOrderKg: Number(minOrderKg),
+      deliveryCharge: Number(deliveryCharge),
+    });
+    if (numErr) {
+      toast.error(numErr);
       return;
     }
 

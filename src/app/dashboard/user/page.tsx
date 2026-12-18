@@ -3,10 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { Loader2, Package, ShoppingBag, Truck, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api-client";
+import { computeBuyerOrderStats } from "@/lib/dashboard-helpers";
 
 interface OrderSummaryItem {
   _id: string;
@@ -26,7 +28,11 @@ export default function UserDashboardOverview() {
       .then((res) => {
         if (active && res?.orders) setOrders(res.orders);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (active) {
+          toast.error(err instanceof Error ? err.message : "Failed to load overview.");
+        }
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -35,16 +41,8 @@ export default function UserDashboardOverview() {
     };
   }, []);
 
-  const totalOrders = orders.length;
-  const activeOrders = orders.filter((o) =>
-    ["confirmed", "dispatched"].includes(o.status)
-  ).length;
-  const totalKg = orders
-    .filter((o) => o.paymentStatus === "paid")
-    .reduce((sum, o) => sum + o.quantityKg, 0);
-  const totalSpent = orders
-    .filter((o) => o.paymentStatus === "paid")
-    .reduce((sum, o) => sum + o.totalAmount, 0);
+  const { totalOrders, activeOrders, totalKg, totalSpent } =
+    computeBuyerOrderStats(orders);
 
   const cards = [
     { label: "Total Orders", value: totalOrders, icon: ShoppingBag },
