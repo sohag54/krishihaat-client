@@ -5,7 +5,10 @@ declare global {
   var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-function getOrCreateClient(): MongoClient {
+/**
+ * Returns the single shared MongoClient instance for BetterAuth and server utilities.
+ */
+export function getMongoClient(): MongoClient {
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri) {
     throw new Error("MONGODB_URI is not configured in environment variables.");
@@ -18,11 +21,11 @@ function getOrCreateClient(): MongoClient {
 }
 
 export function getMongoDb(): Db {
-  return getOrCreateClient().db();
+  return getMongoClient().db();
 }
 
 export async function getConnectedMongoDb(): Promise<Db> {
-  const client = getOrCreateClient();
+  const client = getMongoClient();
   if (!global._mongoClientPromise) {
     global._mongoClientPromise = client.connect();
   }

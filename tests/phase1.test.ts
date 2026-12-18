@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { SignJWT, jwtVerify } from "jose";
 import { sanitizeNewUserFields, stripPrivilegedUserFields } from "../src/lib/auth.ts";
 import { validatePassword, getDashboardPathForRole } from "../src/lib/validation.ts";
+import { issueJwtFromHeaders } from "../src/lib/jwt-bridge.ts";
+import { buildScopedCleanupFilters } from "./live-auth-db.integration.test.ts";
 
 test("BetterAuth sanitizeNewUserFields prevents admin escalation and self-verification", () => {
   const adminAttempt = sanitizeNewUserFields({
@@ -71,4 +73,26 @@ test("[UNIT] JWT bridge contract signs HS256 15m token with required issuer, aud
   assert.equal(payload.email, "user@example.com");
   assert.equal(payload.iss, "krishihaat-client");
   assert.equal(payload.aud, "krishihaat-api");
+});
+
+test("JWT bridge fails securely with 500 when JWT_SECRET is missing", async () => {
+  const prev = process.env.JWT_SECRET;
+  delete process.env.JWT_SECRET;
+  try {
+    const res = await issueJwtFromHeaders(new Headers());
+    assert.equal(res.status, 500);
+    assert.equal(res.body.success, false);
+  } finally {
+    if (prev !== undefined) process.env.JWT_SECRET = prev;
+  }
+});
+
+test("Scoped cleanup filter builder never produces unfiltered {} queries", () => {
+  assert.throws(() => buildScopedCleanupFilters([], []), /Refusing unfiltered cleanup/);
+
+  const testId = "65f000000000000000000001";
+  const filters = buildScopedCleanupFilters([testId], ["test@example.com"]);
+  assert.ok("$in" in filters.usersFilter._id!);
+  assert.ok(filters.authChildFilter.userId.$in.includes(testId));
+  assert.deepEqual(filters.verificationFilter.identifier.$in, ["test@example.com"]);
 });

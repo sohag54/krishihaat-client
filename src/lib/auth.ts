@@ -1,16 +1,12 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { MongoClient } from "mongodb";
+import { getMongoDb } from "./mongodb.ts";
 
 function createBetterAuthInstance(
-  mongodbUri: string,
   betterAuthSecret: string,
   betterAuthUrl: string
 ) {
-  if (!cachedClient) {
-    cachedClient = new MongoClient(mongodbUri);
-  }
-  const db = cachedClient.db();
+  const db = getMongoDb();
 
   const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
@@ -92,7 +88,6 @@ function createBetterAuthInstance(
 }
 
 let cachedAuth: ReturnType<typeof createBetterAuthInstance> | null = null;
-let cachedClient: MongoClient | null = null;
 
 /**
  * Coerces registration role to 'user' or 'operator' only and forces isVerified=false.
@@ -135,6 +130,6 @@ export function getAuth() {
     throw new Error("BETTER_AUTH_SECRET is not configured for BetterAuth.");
   }
 
-  cachedAuth = createBetterAuthInstance(mongodbUri, betterAuthSecret, betterAuthUrl);
+  cachedAuth = createBetterAuthInstance(betterAuthSecret, betterAuthUrl);
   return cachedAuth;
 }
