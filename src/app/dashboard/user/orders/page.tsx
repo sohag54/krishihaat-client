@@ -2,25 +2,40 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Loader2, ShoppingBag } from "lucide-react";
+import { Download, Loader2, ShoppingBag, Star } from "lucide-react";
 import { toast } from "sonner";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api-client";
+import { downloadOrderInvoicePdf } from "@/lib/invoice-pdf";
 
 interface BuyerOrder {
   _id: string;
   batchTitle: string;
+  cropName?: string;
   farmName: string;
   image: string;
+  buyerName?: string;
+  buyerEmail?: string;
+  buyerPhone?: string;
+  deliveryAddress?: string;
+  deliveryDistrict?: string;
   quantityKg: number;
+  pricePerKg?: number;
+  deliveryCharge?: number;
   totalAmount: number;
   harvestDate: string;
+  createdAt?: string;
   status: string;
   paymentStatus: string;
   tranId: string;
+  review?: {
+    rating: number;
+    comment?: string;
+    createdAt?: string;
+  } | null;
 }
 
 const STATUS_FILTERS = [
@@ -36,6 +51,41 @@ export default function UserOrdersPage() {
   const [orders, setOrders] = React.useState<BuyerOrder[]>([]);
   const [filter, setFilter] = React.useState<string>("all");
   const [loading, setLoading] = React.useState(true);
+  const [reviewOrder, setReviewOrder] = React.useState<BuyerOrder | null>(null);
+  const [ratingValue, setRatingValue] = React.useState(5);
+  const [reviewComment, setReviewComment] = React.useState("");
+  const [submittingReview, setSubmittingReview] = React.useState(false);
+
+  const loadOrders = React.useCallback(async (currentFilter: string) => {
+    const query =
+      currentFilter !== "all" ? `?status=${encodeURIComponent(currentFilter)}` : "";
+    const res = await apiFetch<{ orders: BuyerOrder[] }>(`/orders/my${query}`);
+    if (res?.orders) setOrders(res.orders);
+  }, []);
+
+  async function handleReviewSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reviewOrder) return;
+    setSubmittingReview(true);
+    try {
+      await apiFetch(`/orders/${reviewOrder._id}/review`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          rating: ratingValue,
+          comment: reviewComment.trim(),
+        }),
+      });
+      toast.success("Thank you for rating your harvest!");
+      setReviewOrder(null);
+      setReviewComment("");
+      setRatingValue(5);
+      await loadOrders(filter);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to submit review.");
+    } finally {
+      setSubmittingReview(false);
+    }
+  }
 
   React.useEffect(() => {
     let active = true;
@@ -129,9 +179,41 @@ export default function UserOrdersPage() {
                       {new Date(order.harvestDate).toLocaleDateString()}
                     </span>
                   </div>
-                  <div className="mt-3 flex items-center gap-2">
-                    <StatusBadge status={order.status} />
-                    <StatusBadge status={order.paymentStatus} />
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={order.status} />
+                      <StatusBadge status={order.paymentStatus} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {order.paymentStatus === "paid" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => downloadOrderInvoicePdf(order)}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Invoice</span>
+                        </Button>
+                      )}
+                      {order.status === "delivered" && !order.review && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setRatingValue(5);
+                            setReviewComment("");
+                            setReviewOrder(order);
+                          }}
+                        >
+                          <Star className="h-3.5 w-3.5" />
+                          <span>Rate</span>
+                        </Button>
+                      )}
+                      {order.review && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                          ★ {order.review.rating}/5
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -149,6 +231,7 @@ export default function UserOrdersPage() {
                     <th className="px-4 py-3">Harvest Date</th>
                     <th className="px-4 py-3">Order Status</th>
                     <th className="px-4 py-3">Payment</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -177,12 +260,109 @@ export default function UserOrdersPage() {
                       <td className="px-4 py-3">
                         <StatusBadge status={order.paymentStatus} />
                       </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {order.paymentStatus === "paid" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => downloadOrderInvoicePdf(order)}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              <span>Invoice</span>
+                            </Button>
+                          )}
+                          {order.status === "delivered" && !order.review && (
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setRatingValue(5);
+                                setReviewComment("");
+                                setReviewOrder(order);
+                              }}
+                            >
+                              <Star className="h-3.5 w-3.5" />
+                              <span>Rate</span>
+                            </Button>
+                          )}
+                          {order.review && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                              ★ {order.review.rating}/5
+                            </span>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </>
+        )}
+
+        {/* Rate & Review Modal */}
+        {reviewOrder && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          >
+            <form
+              onSubmit={handleReviewSubmit}
+              className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-surface p-6 shadow-xl"
+            >
+              <h2 className="text-lg font-bold">Rate Delivered Harvest</h2>
+              <p className="text-sm text-muted-foreground">
+                Share your feedback for <strong>{reviewOrder.batchTitle}</strong> from{" "}
+                {reviewOrder.farmName}.
+              </p>
+              <div>
+                <label className="block text-sm font-medium">Rating</label>
+                <div className="mt-2 flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRatingValue(star)}
+                      aria-label={`Rate ${star} stars`}
+                      className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
+                        ratingValue >= star
+                          ? "border-amber-400 bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
+                          : "border-border bg-background text-muted-foreground"
+                      }`}
+                    >
+                      ★ {star}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium">
+                  Review Comment (optional)
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="How was the freshness, packing, and delivery?"
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReviewOrder(null)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={submittingReview}>
+                  {submittingReview ? "Submitting..." : "Submit Review"}
+                </Button>
+              </div>
+            </form>
+          </div>
         )}
       </DashboardShell>
     </RoleGuard>

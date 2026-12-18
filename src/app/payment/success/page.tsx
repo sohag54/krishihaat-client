@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Download,
   Loader2,
   XCircle,
 } from "lucide-react";
@@ -15,15 +16,27 @@ import { RoleGuard } from "@/components/auth/role-guard";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api-client";
 import { useLanguage } from "@/contexts/language-context";
+import { downloadOrderInvoicePdf } from "@/lib/invoice-pdf";
 
 interface OrderDetailPayload {
   order: {
     batchTitle: string;
+    cropName?: string;
+    farmName?: string;
+    harvestDate?: string;
+    buyerName?: string;
+    buyerEmail?: string;
+    buyerPhone?: string;
+    deliveryAddress?: string;
+    deliveryDistrict?: string;
     quantityKg: number;
+    pricePerKg?: number;
+    deliveryCharge?: number;
     totalAmount: number;
     tranId: string;
     status: string;
     paymentStatus: string;
+    createdAt?: string;
   };
 }
 
@@ -138,9 +151,22 @@ function PaymentSuccessContent() {
               </div>
             </div>
 
-            <Link href="/dashboard/user" className="mt-6 block">
-              <Button className="w-full">{t.payment.myOrdersBtn}</Button>
-            </Link>
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              {isPaid && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => downloadOrderInvoicePdf(data)}
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{t.payment.downloadInvoice}</span>
+                </Button>
+              )}
+              <Link href="/dashboard/user" className="w-full">
+                <Button className="w-full">{t.payment.myOrdersBtn}</Button>
+              </Link>
+            </div>
           </>
         )}
       </div>
