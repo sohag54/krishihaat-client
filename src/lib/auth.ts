@@ -81,6 +81,11 @@ function createBetterAuthInstance(
             data: sanitizeNewUserFields(user),
           }),
         },
+        update: {
+          before: async (user) => ({
+            data: stripPrivilegedUserFields(user),
+          }),
+        },
       },
     },
   });
@@ -95,11 +100,25 @@ let cachedClient: MongoClient | null = null;
  */
 export function sanitizeNewUserFields<T extends Record<string, unknown>>(user: T) {
   const role = user.role === "operator" ? "operator" : "user";
+  const email =
+    typeof user.email === "string" ? user.email.toLowerCase().trim() : user.email;
   return {
     ...user,
+    email,
     role,
     isVerified: false,
   };
+}
+
+/**
+ * Strips privileged fields from self-service BetterAuth user updates so users
+ * cannot escalate their own role or set isVerified=true.
+ */
+export function stripPrivilegedUserFields<T extends Record<string, unknown>>(user: T) {
+  const copy = { ...user };
+  delete copy.role;
+  delete copy.isVerified;
+  return copy;
 }
 
 export function getAuth() {

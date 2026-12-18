@@ -1,37 +1,31 @@
 import { MongoClient, type Db } from "mongodb";
 
 declare global {
+  var _mongoClient: MongoClient | undefined;
   var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-export function getMongoDb(): Db {
+function getOrCreateClient(): MongoClient {
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri) {
     throw new Error("MONGODB_URI is not configured in environment variables.");
   }
 
-  if (!global._mongoClientPromise) {
-    const client = new MongoClient(uri);
-    global._mongoClientPromise = client.connect();
+  if (!global._mongoClient) {
+    global._mongoClient = new MongoClient(uri);
   }
+  return global._mongoClient;
+}
 
-  // Note: mongodbAdapter accepts a Db instance; we return client.db() synchronously
-  // after ensuring the singleton promise is initialized, or use client directly.
-  const client = new MongoClient(uri);
-  return client.db();
+export function getMongoDb(): Db {
+  return getOrCreateClient().db();
 }
 
 export async function getConnectedMongoDb(): Promise<Db> {
-  const uri = process.env.MONGODB_URI?.trim();
-  if (!uri) {
-    throw new Error("MONGODB_URI is not configured in environment variables.");
-  }
-
+  const client = getOrCreateClient();
   if (!global._mongoClientPromise) {
-    const client = new MongoClient(uri);
     global._mongoClientPromise = client.connect();
   }
-
   const connectedClient = await global._mongoClientPromise;
   return connectedClient.db();
 }
