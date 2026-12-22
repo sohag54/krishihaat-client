@@ -5,6 +5,7 @@ import { sanitizeNewUserFields, stripPrivilegedUserFields } from "../src/lib/aut
 import { validatePassword, getDashboardPathForRole } from "../src/lib/validation.ts";
 import { GET as getJwtRoute } from "../src/app/api/auth/get-jwt/route.ts";
 import { buildScopedCleanupFilters } from "./helpers/cleanup-filters.ts";
+import { getMongoClient, MONGO_CLIENT_OPTIONS } from "../src/lib/mongodb.ts";
 
 test("BetterAuth sanitizeNewUserFields prevents admin escalation and self-verification", () => {
   const adminAttempt = sanitizeNewUserFields({
@@ -104,4 +105,32 @@ test("Scoped $or cleanup handles partial failures and never produces unfiltered 
   assert.ok(Array.isArray((fullFilters.usersFilter as { $or?: unknown[] }).$or));
   assert.ok(fullFilters.authChildFilter!.userId.$in.includes(testId));
   assert.deepEqual(fullFilters.verificationFilter!.identifier.$in, ["test@example.com"]);
+});
+
+test("MongoClient lifecycle configures serverless timeouts/pool limits and replaces closed topology", () => {
+  assert.equal(MONGO_CLIENT_OPTIONS.serverSelectionTimeoutMS, 10_000);
+  assert.equal(MONGO_CLIENT_OPTIONS.maxPoolSize, 5);
+  assert.equal(MONGO_CLIENT_OPTIONS.minPoolSize, 0);
+
+  const prevUri = process.env.MONGODB_URI;
+  process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/krishihaat_unit_test";
+  globalThis._mongoClient = undefined;
+  globalThis._mongoClientPromise = undefined;
+  globalThis._mongoTopologyClosed = false;
+
+  try {
+    const first = getMongoClient();
+    const second = getMongoClient();
+    assert.equal(first, second, "Warm invocations should reuse cached MongoClient");
+
+    first.emit("topologyClosed", {} as never);
+    const third = getMongoClient();
+    assert.notEqual(third, first, "Closed MongoClient topology must be replaced");
+  } finally {
+    globalThis._mongoClient = undefined;
+    globalThis._mongoClientPromise = undefined;
+    globalThis._mongoTopologyClosed = false;
+    if (prevUri === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = prevUri;
+  }
 });

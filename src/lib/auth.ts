@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { getMongoDb } from "./mongodb.ts";
+import type { MongoClient } from "mongodb";
+import { getConnectedMongoDb, getMongoClient, getMongoDb } from "./mongodb.ts";
 
 function createBetterAuthInstance(
   betterAuthSecret: string,
@@ -95,6 +96,7 @@ function createBetterAuthInstance(
 }
 
 let cachedAuth: ReturnType<typeof createBetterAuthInstance> | null = null;
+let cachedClientRef: MongoClient | null = null;
 
 /**
  * Coerces registration role to 'user' or 'operator' only and forces isVerified=false.
@@ -124,7 +126,10 @@ export function stripPrivilegedUserFields<T extends Record<string, unknown>>(use
 }
 
 export function getAuth() {
-  if (cachedAuth) return cachedAuth;
+  const currentClient = getMongoClient();
+  if (cachedAuth && cachedClientRef === currentClient) {
+    return cachedAuth;
+  }
 
   const mongodbUri = process.env.MONGODB_URI?.trim();
   const betterAuthSecret = process.env.BETTER_AUTH_SECRET?.trim();
@@ -138,5 +143,11 @@ export function getAuth() {
   }
 
   cachedAuth = createBetterAuthInstance(betterAuthSecret, betterAuthUrl);
+  cachedClientRef = currentClient;
   return cachedAuth;
+}
+
+export async function getReadyAuth() {
+  await getConnectedMongoDb();
+  return getAuth();
 }

@@ -1,5 +1,5 @@
 import { SignJWT } from "jose";
-import { getAuth } from "./auth.ts";
+import { getReadyAuth } from "./auth.ts";
 import { JWT_AUDIENCE, JWT_EXPIRATION, JWT_ISSUER } from "./jwt-constants.ts";
 
 export interface JwtBridgeResult {
@@ -25,7 +25,7 @@ export async function issueJwtFromHeaders(requestHeaders: Headers): Promise<JwtB
       };
     }
 
-    const auth = getAuth();
+    const auth = await getReadyAuth();
     const session = await auth.api.getSession({
       headers: requestHeaders,
     });
