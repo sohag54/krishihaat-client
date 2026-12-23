@@ -17,7 +17,8 @@
 - **Gemini AI Integration (`/ai` & Operator Add Batch):**
   - **Harvest Assistant (`/ai`):** Buyer-only conversational advisor calling `POST /api/ai/assistant` on the Express server, grounded in live open in-stock batches and active crops from MongoDB.
   - **AI Batch Description Writer (`/dashboard/operator/add-batch`):** Verified-operator copywriting helper calling `POST /api/ai/batch-description` from crop, district, and quality keywords.
-  - `GEMINI_API_KEY` stays strictly on the backend server; the browser never calls Gemini directly.
+  - **Server-Side Security & Configuration:** All Gemini API calls run strictly on the Express backend (`krishihaat-server`) using server-side `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-2.5-flash`); `GEMINI_API_KEY` must never be exposed to the browser or prefixed with `NEXT_PUBLIC_`.
+  - **Current Provider Limitation & Error Handling:** The currently configured Google AI Studio / Google Cloud project has free-tier access disabled, so live AI requests may return `503 AI_UPSTREAM_ERROR` until the server is configured with a `GEMINI_API_KEY` from a Google project that has Gemini API access enabled. The UI handles provider errors gracefully (displaying user-friendly error alerts/toasts without breaking page flows).
 - **Bilingual & Theme Support:** Instant **Bangla / English (`EN` / `BN`)** language toggle on public pages and **Dark / Light** theme switcher across both public pages and dashboards.
 
 ## Technology Stack & Packages
